@@ -1,0 +1,34 @@
+{
+  "cohort": "latency-canary",
+  "edition": "summer",
+  "receipts": [
+    {
+      "probe": "e1",
+      "revision": 1,
+      "retrieved": [
+        "doc-e1"
+      ]
+    },
+    {
+      "probe": "e2",
+      "revision": 1,
+      "retrieved": [
+        "doc-e2"
+      ]
+    },
+    {
+      "probe": "j1",
+      "revision": 1,
+      "retrieved": [
+        "doc-j1"
+      ]
+    },
+    {
+      "probe": "j1",
+      "revision": 2,
+      "retrieved": [
+        "doc-j1"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "edition": "summer",
+  "documents": [
+    {
+      "key": "doc-e1",
+      "locale": "en",
+      "title": "Atlas summer e1",
+      "body": "Atlas support reference for en."
+    },
+    {
+      "key": "doc-e2",
+      "locale": "en",
+      "title": "Atlas summer e2",
+      "body": "Atlas support reference for en."
+    },
+    {
+      "key": "doc-j1",
+      "locale": "ja",
+      "title": "Atlas summer j1",
+      "body": "Atlas support reference for ja."
+    },
+    {
+      "key": "doc-j2",
+      "locale": "ja",
+      "title": "Atlas summer j2",
+      "body": "Atlas support reference for ja."
+    }
+  ]
+}

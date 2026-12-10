@@ -1,0 +1,41 @@
+{
+  "cohort": "latency-canary",
+  "locales": [
+    "en",
+    "ja"
+  ],
+  "probes": [
+    {
+      "key": "e1",
+      "locale": "en",
+      "query": "atlas",
+      "targets": [
+        "doc-e1"
+      ]
+    },
+    {
+      "key": "e2",
+      "locale": "en",
+      "query": "atlas",
+      "targets": [
+        "doc-e2"
+      ]
+    },
+    {
+      "key": "j1",
+      "locale": "ja",
+      "query": "atlas",
+      "targets": [
+        "doc-j1"
+      ]
+    },
+    {
+      "key": "j2",
+      "locale": "ja",
+      "query": "atlas",
+      "targets": [
+        "doc-j2"
+      ]
+    }
+  ]
+}
