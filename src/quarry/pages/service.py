@@ -1,3 +1,4 @@
+from ..catalogs.registry import fetch as fetch_release
 from ..retrieval.contracts import Search
 from ..retrieval.service import window
 from .contracts import token_value
@@ -15,7 +16,13 @@ def resume(conn, params):
     if set(params) != {'token'}:
         raise ValueError('continuation accepts the token alone')
     cursor = read(conn, token_value(params['token']))
-    result, last = window(conn, cursor.request, cursor.last)
+    # Continue the query under the publish record the credential was issued
+    # against, never under whatever release is active now. The saved request
+    # already carries the original channel/query/scope/page size.
+    pinned = fetch_release(conn, cursor.request.channel, cursor.issued_release)
+    if pinned is None:
+        raise KeyError('continuation token is bound to a release record that is unavailable')
+    result, last = window(conn, cursor.request, cursor.last, release=pinned)
     next_token = None
     if last:
         next_token = child(conn, cursor.token)

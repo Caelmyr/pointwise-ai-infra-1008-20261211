@@ -28,17 +28,87 @@ class ScoreRequest:
         return cls(label(raw['cohort']), label(raw['edition']), depth, floor)
 
 
-@dataclass(frozen=True, slots=True)
-class LocaleScore:
-    locale: str
-    expected: int
-    observed: int
-    hit: int
+# Acceptance verdicts for a roster locale, decided only from frozen checklist
+# evidence (the highest effective revision per probe) and the requested floor.
+COMMITTED = 'committed'    # worst case (every missing probe misses) still meets floor
+UNPROVEN = 'unproven'      # current evidence is short, but all-missing-hit could still pass
+IMPOSSIBLE = 'impossible'  # even every missing probe hitting cannot reach the floor
+EMPTY = 'empty'            # the roster declares the locale but schedules no probes
 
-    def payload(self, floor):
-        score = Fraction(self.hit, self.observed) if self.observed else None
+VERDICTS = (COMMITTED, UNPROVEN, IMPOSSIBLE, EMPTY)
+
+
+def ratio_text(value: Fraction | None) -> str | None:
+    return None if value is None else str(value)
+
+
+@dataclass(frozen=True, slots=True)
+class LocaleVerdict:
+    locale: str
+    scheduled: int
+    observed: int
+    unobserved: int
+    hits: int
+    misses: int
+    floor: Fraction
+    depth: int
+
+    @property
+    def observed_rate(self) -> Fraction | None:
+        """Hit rate among probes that actually produced an adopted receipt."""
+        return Fraction(self.hits, self.observed) if self.observed else None
+
+    @property
+    def lower_rate(self) -> Fraction | None:
+        """Guaranteed floor-side rate: missing probes are all treated as misses."""
+        return Fraction(self.hits, self.scheduled) if self.scheduled else None
+
+    @property
+    def upper_rate(self) -> Fraction | None:
+        """Best achievable rate: every missing probe is treated as a hit."""
+        return Fraction(self.hits + self.unobserved, self.scheduled) if self.scheduled else None
+
+    @property
+    def commit_status(self) -> str:
+        if self.scheduled == 0:
+            return EMPTY
+        if self.lower_rate >= self.floor:
+            return COMMITTED
+        if self.upper_rate < self.floor:
+            return IMPOSSIBLE
+        return UNPROVEN
+
+    def payload(self) -> dict:
+        observed_rate = self.observed_rate
+        status = 'empty' if observed_rate is None else (
+            'pass' if observed_rate >= self.floor else 'fail')
+        verdict = self.commit_status
         return {
-            'locale': self.locale, 'scheduled': self.expected, 'observed': self.observed,
-            'hits': self.hit, 'hit_rate': str(score) if score is not None else None,
-            'status': 'empty' if score is None else ('pass' if score >= floor else 'fail'),
+            'locale': self.locale,
+            # Frozen checklist accounting.
+            'scheduled': self.scheduled,
+            'observed': self.observed,
+            'unobserved': self.unobserved,
+            'hits': self.hits,
+            'misses': self.misses,
+            # Legacy observed-only diagnostics (denominator = observed probes).
+            'hit_rate': ratio_text(observed_rate),
+            'status': status,
+            # Evidence-bounded acceptance decision over the whole checklist.
+            'commit_status': verdict,
+            'committable': verdict == COMMITTED,
+            'lower_rate': ratio_text(self.lower_rate),
+            'upper_rate': ratio_text(self.upper_rate),
+            'bounds': {
+                'floor': str(self.floor),
+                'depth': self.depth,
+                'missing_all_miss': {
+                    'hits': self.hits,
+                    'rate': ratio_text(self.lower_rate),
+                },
+                'missing_all_hit': {
+                    'hits': self.hits + self.unobserved,
+                    'rate': ratio_text(self.upper_rate),
+                },
+            },
         }

@@ -1,7 +1,7 @@
 from ..receipts.service import latest
 from ..rosters.service import snapshot
-from .contracts import ScoreRequest
-from .match import aggregate, misses, rows, summarize
+from .contracts import COMMITTED, ScoreRequest
+from .match import aggregate, locale_verdicts, misses, rows
 
 
 def report(conn, body):
@@ -11,10 +11,19 @@ def report(conn, body):
         raise KeyError('unknown index edition')
     collected = latest(conn, request.cohort, request.edition)
     outcomes = list(rows(roster, collected, request.depth))
-    locales = [score.payload(request.floor) for score in summarize(roster, outcomes)]
+    verdicts = locale_verdicts(roster, collected, request.depth, request.floor)
+    locales = [verdict.payload() for verdict in verdicts]
+    statuses = {row['locale']: row['commit_status'] for row in locales}
     return {'cohort': request.cohort, 'edition': request.edition, 'fingerprint': fingerprint,
             'depth': request.depth, 'floor': str(request.floor), 'locales': locales,
-            'aggregate': aggregate(outcomes), 'off_roster': len(collected) - len(outcomes)}
+            'aggregate': aggregate(outcomes), 'off_roster': len(collected) - len(outcomes),
+            'acceptance': {
+                'floor': str(request.floor),
+                'depth': request.depth,
+                'committable_locales': [locale for locale in roster.locales
+                                        if statuses[locale] == COMMITTED],
+                'commit_status': statuses,
+            }}
 
 
 def investigate(conn, body):

@@ -6,10 +6,15 @@ from .contracts import Search
 from .ranker import highlight, rank
 
 
-def window(conn, request, after=None):
-    release = selected(conn, request.channel)
+def window(conn, request, after=None, release=None):
+    # New searches read the channel's current catalog. Continuation tokens pin
+    # the release they were issued under so a later switchover cannot move an
+    # in-flight query onto another index generation.
+    if release is None:
+        release = selected(conn, request.channel)
     if not set(request.scope).issubset(release.scope):
         return {'status': 'scope_unavailable', 'release': release.release, 'edition': release.edition,
+                'requested_scope': list(request.scope),
                 'available_scope': list(release.scope), 'items': [], 'more': False}, None
     docs = available(conn, release.edition, request.scope)
     hits, more = rank(docs, request.query, after=after, limit=request.limit)
